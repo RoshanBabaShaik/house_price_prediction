@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum AI | Stock Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Inline structural overrides to ensure the layout works immediately */
+        body { margin: 0; overflow-x: hidden; }
+        .loading-spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #38bdf8;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <nav class="sidebar">
+            <div class="logo">Quantum<span>AI</span></div>
+            <ul class="nav-links">
+                <li class="active">
+                    <span class="icon">📊</span> Dashboard
+                </li>
+                <li><span class="icon">📈</span> Market Trends</li>
+                <li><span class="icon">📂</span> History</li>
+                <li><span class="icon">⚙️</span> Settings</li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <div class="header-text">
+                    <h1>Market Intelligence</h1>
+                    <p>Predictive Linear Regression Analysis</p>
+                </div>
+                <div class="status-pill">System: Online</div>
+            </header>
+
+            <section class="stats-grid">
+                <div class="glass-card">
+                    <h3>Select Dataset</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.7; margin-bottom: 1rem;">
+                        Available files from /uplaods directory
+                    </p>
+                    
+                    <select id="fileSelect" class="custom-select">
+                        {% for file in files %}
+                            <option value="{{ file }}">{{ file }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <button onclick="runPrediction()" class="btn-primary" id="predictBtn">
+                        Run Regression
+                        <div id="spinner" class="loading-spinner"></div>
+                    </button>
+                </div>
+
+                <div class="glass-card highlight">
+                    <h3>Next Day Forecast</h3>
+                    <div class="prediction-container">
+                        <span class="currency-symbol">$</span>
+                        <span id="predictionValue" class="prediction-value">--.--</span>
+                    </div>
+                    <div class="trend-indicator">
+                        <span id="trendLabel">Awaiting Data...</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="chart-section">
+                <div class="glass-card chart-placeholder">
+                    <h3>Data Visualization</h3>
+                    <div class="chart-canvas">
+                        <p>Real-time chart rendering will appear here.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        async function runPrediction() {
+            const fileSelect = document.getElementById('fileSelect');
+            const resultDisplay = document.getElementById('predictionValue');
+            const trendLabel = document.getElementById('trendLabel');
+            const btn = document.getElementById('predictBtn');
+            const spinner = document.getElementById('spinner');
+
+            if (!fileSelect.value) {
+                alert("Please select a file first!");
+                return;
+            }
+
+            // UI Feedback: Start Loading
+            btn.disabled = true;
+            spinner.style.display = "inline-block";
+            resultDisplay.style.opacity = "0.5";
+            trendLabel.innerText = "Analyzing patterns...";
+
+            try {
+                // Calling your @app.route('/predict/<filename>')
+                const response = await fetch(`/predict/${fileSelect.value}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    // Logic to handle if model returns [value] or just value
+                    const rawValue = Array.isArray(data.prediction) ? data.prediction[0] : data.prediction;
+                    const finalValue = parseFloat(rawValue).toFixed(2);
+                    
+                    // Update UI with result
+                    resultDisplay.innerText = finalValue;
+                    resultDisplay.style.opacity = "1";
+                    trendLabel.innerText = "Prediction complete based on " + fileSelect.value;
+                    trendLabel.style.color = "#38bdf8";
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                console.error("Prediction Error:", error);
+                resultDisplay.innerText = "ERR";
+                trendLabel.innerText = "Error: " + error.message;
+                trendLabel.style.color = "#ff4b2b";
+            } finally {
+                // Reset Button and Spinner
+                btn.disabled = false;
+                spinner.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
